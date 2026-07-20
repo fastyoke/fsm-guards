@@ -1,5 +1,5 @@
 use crate::ctx::EvalCtx;
-use crate::engine::eval::apply_value;
+use crate::engine::eval::{apply_value, truthy};
 use crate::error::{ApplyError, GuardError};
 use serde_json::Value;
 
@@ -26,25 +26,17 @@ pub fn evaluate(rule: &Value, data: &Value, ctx: &EvalCtx) -> Result<bool, Guard
         }
         Err(ApplyError::InvalidArguments(msg)) => {
             let lower = msg.to_lowercase();
-            if lower.contains("type") || lower.contains("expected") {
+            let is_type_error = lower.contains("type")
+                || lower.contains("expected")
+                || lower.contains("could not")
+                || lower.contains("must be")
+                || lower.contains("got ");
+            if is_type_error {
                 Err(GuardError::TypeError(msg))
             } else {
                 Err(GuardError::Malformed(msg))
             }
         }
-    }
-}
-
-/// JSONLogic truthy coercion.
-/// null / false / 0 / "" / [] → false; everything else → true.
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().map(|f| f != 0.0).unwrap_or(false),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(_) => true,
     }
 }
 
@@ -71,9 +63,14 @@ fn walk_for_vars(v: &Value, refs: &mut Vec<String>) {
                 match var_arg {
                     Value::String(s) if !s.is_empty() => refs.push(s.clone()),
                     Value::Array(arr) => {
-                        if let Some(Value::String(s)) = arr.first() {
-                            if !s.is_empty() {
-                                refs.push(s.clone());
+                        // Only flag as potentially missing when there is no default (single-element
+                        // array). A two-element array `["key", default]` always resolves to the
+                        // default when the key is absent, so it can never be "missing".
+                        if arr.len() == 1 {
+                            if let Some(Value::String(s)) = arr.first() {
+                                if !s.is_empty() {
+                                    refs.push(s.clone());
+                                }
                             }
                         }
                     }

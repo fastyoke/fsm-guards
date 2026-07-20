@@ -150,3 +150,23 @@ fn evalctx_shared_via_arc_across_threads() {
     let handle = std::thread::spawn(move || evaluate(&rule, &data, &ctx2).unwrap());
     assert!(handle.join().unwrap());
 }
+
+#[test]
+fn non_object_data_skips_prewalk_returns_false() {
+    // Non-object data: pre-walk skips (no root keys to check), eval resolves {"var":"x"} to null (falsy).
+    let ctx = EvalCtx::new();
+    let rule = json!({"var": "x"});
+    assert_eq!(evaluate(&rule, &serde_json::Value::Null, &ctx).unwrap(), false);
+}
+
+#[test]
+fn var_array_form_default_not_treated_as_missing() {
+    // {"var": ["path", "default_value"]} — the two-element array form with a default.
+    // When the key is missing, JSONLogic returns the default, not MissingVar.
+    let ctx = EvalCtx::new();
+    let rule = json!({"var": ["ghost", "fallback"]});
+    let data = json!({});
+    // pre-walk should not fire MissingVar for array-form vars
+    // eval returns the default string "fallback" which is truthy
+    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+}
