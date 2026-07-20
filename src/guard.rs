@@ -9,6 +9,38 @@ use serde_json::Value;
 ///    `data`. Returns `GuardError::MissingVar` before the evaluator runs.
 /// 2. Run `engine::eval::apply_value` with `ctx.fuel` as the node budget.
 /// 3. Coerce the result `Value` to `bool` using JSONLogic truthy semantics.
+///
+/// # Examples
+///
+/// Basic predicate:
+/// ```rust
+/// use fsm_guards::{evaluate, EvalCtx};
+/// use serde_json::json;
+///
+/// let ctx = EvalCtx::new();
+/// assert!(evaluate(&json!({">=": [{"var": "age"}, 18]}), &json!({"age": 21}), &ctx).unwrap());
+/// ```
+///
+/// Missing variable (pre-walk, before evaluator runs):
+/// ```rust
+/// use fsm_guards::{evaluate, EvalCtx, GuardError};
+/// use serde_json::json;
+///
+/// let ctx = EvalCtx::new();
+/// let err = evaluate(&json!({"var": "missing_key"}), &json!({"other": 1}), &ctx).unwrap_err();
+/// assert!(matches!(err, GuardError::MissingVar(k) if k == "missing_key"));
+/// ```
+///
+/// Fuel exceeded:
+/// ```rust
+/// use fsm_guards::{evaluate, EvalCtx, GuardError};
+/// use serde_json::json;
+///
+/// let ctx = EvalCtx::new().with_fuel(1);
+/// // {"==": [1, 1]} visits 3 nodes (==, 1, 1) — exceeds fuel:1.
+/// let err = evaluate(&json!({"==": [1, 1]}), &json!({}), &ctx).unwrap_err();
+/// assert!(matches!(err, GuardError::FuelExceeded { limit: 1 }));
+/// ```
 pub fn evaluate(rule: &Value, data: &Value, ctx: &EvalCtx) -> Result<bool, GuardError> {
     if let Some(missing) = first_missing_var(rule, data) {
         return Err(GuardError::MissingVar(missing));
