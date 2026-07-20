@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-07-20
+
+### Added
+
+- **`evaluate(rule, data, ctx) -> Result<bool, GuardError>`** — boolean guard evaluation with pre-walk `MissingVar` detection, in-loop fuel metering, typed error classification, and per-evaluation custom operator dispatch.
+- **`apply(rule, data) -> Result<Value, ApplyError>`** — raw JSONLogic evaluator with no fuel limit, suitable for non-boolean result extraction.
+- **`EvalCtx`** — per-evaluation context carrying a `fuel: usize` node budget and a `HashMap<String, Arc<CustomOp>>` custom operator map. `Send + Sync`; wrap in `Arc` to share across threads.
+- **`GuardError`** — five-variant typed error: `Malformed`, `MissingVar`, `TypeError`, `FuelExceeded { limit }`, `CustomOpFailed { op, source }`.
+- **In-loop fuel metering** — node budget decremented as each node is visited; short-circuit operators (`or`, `and`, `if`) do not charge for unvisited branches.
+- **JSONLogic spec compliance** — 273/278 canonical test cases pass; 5 failures are inherited jsonlogic-rs v0.5 limitations.
+- **MSRV 1.75**, single dependency (`serde_json = "1"`).
+
+[Unreleased]: https://github.com/fastyoke/fsm-guards/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/fastyoke/fsm-guards/releases/tag/v0.1.0

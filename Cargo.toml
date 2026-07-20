@@ -6,6 +6,7 @@ rust-version = "1.75"
 description = "Fuel-metered JSONLogic guard evaluation with per-call custom operators — forked from jsonlogic-rs"
 license = "MIT"
 repository = "https://github.com/fastyoke/fsm-guards"
+readme = "README.md"
 keywords = ["jsonlogic", "fsm", "guard", "rules", "workflow"]
 categories = ["data-structures"]
 
