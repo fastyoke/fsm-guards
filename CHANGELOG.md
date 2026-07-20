@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-07-20
+
+### Added
+
+- **Crate-level rustdoc** — comprehensive `//!` module documentation with six runnable examples covering quick start, `MissingVar` pre-walk, raw `apply` tier, custom operators, fuel short-circuit, and thread safety via `Arc`.
+- **Method doctests** — `# Example` doc blocks on `EvalCtx::new()`, `with_fuel()`, `with_op()`, and `evaluate()`.
+- **Runnable examples** — `examples/basic_guard.rs`, `examples/custom_operators.rs`, `examples/fuel_limits.rs`.
+
 ## [0.1.0] - 2026-07-20
 
 ### Added
@@ -19,5 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **JSONLogic spec compliance** — 273/278 canonical test cases pass; 5 failures are inherited jsonlogic-rs v0.5 limitations.
 - **MSRV 1.75**, single dependency (`serde_json = "1"`).
 
-[Unreleased]: https://github.com/fastyoke/fsm-guards/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/fastyoke/fsm-guards/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/fastyoke/fsm-guards/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fastyoke/fsm-guards/releases/tag/v0.1.0
