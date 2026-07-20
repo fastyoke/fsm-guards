@@ -1,0 +1,13 @@
+[package]
+name = "fsm-guards"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Fuel-metered JSONLogic guard evaluation with per-call custom operators — forked from jsonlogic-rs"
+license = "MIT"
+repository = "https://github.com/fastyoke/fsm-guards"
+keywords = ["jsonlogic", "fsm", "guard", "rules", "workflow"]
+categories = ["data-structures"]
+
+[dependencies]
+serde_json = "1"
