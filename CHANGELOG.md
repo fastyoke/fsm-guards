@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+
+### Fixed
+
+- **README production budgets** — the Fuel accounting section said FastYoke runs trigger predicates at 50 nodes; both transition guards and trigger predicates run at 200 (the default).
+
+### Changed
+
+- **Formatting and lints** — the crate now passes `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` on current stable. `var_get` uses `try_fold` in place of a `fold` over `Option`, with the same short-circuit. No behaviour change: the JSONLogic suite still passes 273 of 278 cases, and the 5 known failures are unchanged.
+
 ## [0.1.1] - 2026-07-20
 
 ### Added
@@ -27,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **JSONLogic spec compliance** — 273/278 canonical test cases pass; 5 failures are inherited jsonlogic-rs v0.5 limitations.
 - **MSRV 1.75**, single dependency (`serde_json = "1"`).
 
-[Unreleased]: https://github.com/fastyoke/fsm-guards/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/fastyoke/fsm-guards/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/fastyoke/fsm-guards/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/fastyoke/fsm-guards/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fastyoke/fsm-guards/releases/tag/v0.1.0
