@@ -1,5 +1,5 @@
 use fsm_guards::EvalCtx;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::sync::Arc;
 
 #[test]
@@ -16,9 +16,7 @@ fn with_fuel_overrides() {
 
 #[test]
 fn with_op_registers() {
-    let ctx = EvalCtx::new().with_op("always_true", |_args: &[Value]| {
-        Ok(Value::Bool(true))
-    });
+    let ctx = EvalCtx::new().with_op("always_true", |_args: &[Value]| Ok(Value::Bool(true)));
     assert!(ctx.ops.contains_key("always_true"));
 }
 

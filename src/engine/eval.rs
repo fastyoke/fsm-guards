@@ -58,15 +58,22 @@ fn js_parse_float(v: &Value) -> Option<f64> {
 }
 
 fn parse_float_str(s: &str) -> Option<f64> {
-    const NUMERICS: &[char] = &['0','1','2','3','4','5','6','7','8','9','.', '-', '+', 'e', 'E'];
+    const NUMERICS: &[char] = &[
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '-', '+', 'e', 'E',
+    ];
     let trimmed = s.trim();
     let (mut chars, mut saw_decimal) = (Vec::new(), false);
     let mut broke = false;
     for c in trimmed.chars() {
-        if broke { break; }
+        if broke {
+            break;
+        }
         if NUMERICS.contains(&c) {
             if c == '.' {
-                if saw_decimal { broke = true; continue; }
+                if saw_decimal {
+                    broke = true;
+                    continue;
+                }
                 saw_decimal = true;
             }
             chars.push(c);
@@ -74,8 +81,12 @@ fn parse_float_str(s: &str) -> Option<f64> {
             broke = true;
         }
     }
-    if chars.is_empty() { return None; }
-    if matches!(chars.last(), Some('e') | Some('E')) { chars.pop(); }
+    if chars.is_empty() {
+        return None;
+    }
+    if matches!(chars.last(), Some('e') | Some('E')) {
+        chars.pop();
+    }
     chars.iter().collect::<String>().parse::<f64>().ok()
 }
 
@@ -95,9 +106,11 @@ pub(crate) fn truthy(v: &Value) -> bool {
 fn abstract_eq(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Null, Value::Null) => true,
-        (Value::Number(x), Value::Number(y)) => {
-            x.as_f64().zip(y.as_f64()).map(|(xf, yf)| xf == yf).unwrap_or(false)
-        }
+        (Value::Number(x), Value::Number(y)) => x
+            .as_f64()
+            .zip(y.as_f64())
+            .map(|(xf, yf)| xf == yf)
+            .unwrap_or(false),
         (Value::String(x), Value::String(y)) => x == y,
         (Value::Bool(x), Value::Bool(y)) => x == y,
         // Bool → Number coercion
@@ -119,15 +132,11 @@ fn abstract_eq(a: &Value, b: &Value) -> bool {
         (Value::String(_), Value::Array(_))
         | (Value::Number(_), Value::Array(_))
         | (Value::String(_), Value::Object(_))
-        | (Value::Number(_), Value::Object(_)) => {
-            abstract_eq(a, &Value::String(js_to_string(b)))
-        }
+        | (Value::Number(_), Value::Object(_)) => abstract_eq(a, &Value::String(js_to_string(b))),
         (Value::Array(_), Value::String(_))
         | (Value::Array(_), Value::Number(_))
         | (Value::Object(_), Value::String(_))
-        | (Value::Object(_), Value::Number(_)) => {
-            abstract_eq(&Value::String(js_to_string(a)), b)
-        }
+        | (Value::Object(_), Value::Number(_)) => abstract_eq(&Value::String(js_to_string(a)), b),
         _ => false,
     }
 }
@@ -145,9 +154,15 @@ fn abstract_lt(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn abstract_gt(a: &Value, b: &Value) -> bool { abstract_lt(b, a) }
-fn abstract_lte(a: &Value, b: &Value) -> bool { abstract_lt(a, b) || abstract_eq(a, b) }
-fn abstract_gte(a: &Value, b: &Value) -> bool { abstract_gt(a, b) || abstract_eq(a, b) }
+fn abstract_gt(a: &Value, b: &Value) -> bool {
+    abstract_lt(b, a)
+}
+fn abstract_lte(a: &Value, b: &Value) -> bool {
+    abstract_lt(a, b) || abstract_eq(a, b)
+}
+fn abstract_gte(a: &Value, b: &Value) -> bool {
+    abstract_gt(a, b) || abstract_eq(a, b)
+}
 
 /// Returns `Some(String)` only when both sides are primitively strings (for lt/gt string compare).
 fn js_to_string_if_prim(v: &Value) -> Option<String> {
@@ -177,36 +192,28 @@ fn var_get(data: &Value, key: &str) -> Option<Value> {
     if key.is_empty() {
         return Some(data.clone());
     }
-    key.split('.').fold(Some(data.clone()), |acc, segment| {
-        let cur = acc?;
-        match cur {
+    key.split('.')
+        .try_fold(data.clone(), |cur, segment| match cur {
             Value::Object(ref map) => map.get(segment).cloned(),
-            Value::Array(ref arr) => segment
-                .parse::<i64>()
-                .ok()
-                .and_then(|i| {
-                    let idx = if i < 0 {
-                        arr.len().checked_sub(i.unsigned_abs() as usize)?
-                    } else {
-                        i as usize
-                    };
-                    arr.get(idx).cloned()
-                }),
-            Value::String(ref s) => segment
-                .parse::<i64>()
-                .ok()
-                .and_then(|i| {
-                    let chars: Vec<char> = s.chars().collect();
-                    let idx = if i < 0 {
-                        chars.len().checked_sub(i.unsigned_abs() as usize)?
-                    } else {
-                        i as usize
-                    };
-                    chars.get(idx).map(|c| Value::String(c.to_string()))
-                }),
+            Value::Array(ref arr) => segment.parse::<i64>().ok().and_then(|i| {
+                let idx = if i < 0 {
+                    arr.len().checked_sub(i.unsigned_abs() as usize)?
+                } else {
+                    i as usize
+                };
+                arr.get(idx).cloned()
+            }),
+            Value::String(ref s) => segment.parse::<i64>().ok().and_then(|i| {
+                let chars: Vec<char> = s.chars().collect();
+                let idx = if i < 0 {
+                    chars.len().checked_sub(i.unsigned_abs() as usize)?
+                } else {
+                    i as usize
+                };
+                chars.get(idx).map(|c| Value::String(c.to_string()))
+            }),
             _ => None,
-        }
-    })
+        })
 }
 
 fn eval_var(args: &[&Value], data: &Value) -> Result<Value, ApplyError> {
@@ -220,12 +227,17 @@ fn eval_var(args: &[&Value], data: &Value) -> Result<Value, ApplyError> {
             if let Some(i) = n.as_i64() {
                 i.to_string()
             } else {
-                return Err(ApplyError::InvalidArguments("var key must be integer or string".into()));
+                return Err(ApplyError::InvalidArguments(
+                    "var key must be integer or string".into(),
+                ));
             }
         }
-        other => return Err(ApplyError::InvalidArguments(
-            format!("var key must be string, number, or null; got {:?}", other)
-        )),
+        other => {
+            return Err(ApplyError::InvalidArguments(format!(
+                "var key must be string, number, or null; got {:?}",
+                other
+            )))
+        }
     };
     let val = var_get(data, &key_str);
     Ok(val.unwrap_or_else(|| {
@@ -264,22 +276,36 @@ fn eval_missing(args: &[&Value], data: &Value) -> Result<Value, ApplyError> {
 
 fn eval_missing_some(args: &[&Value], data: &Value) -> Result<Value, ApplyError> {
     if args.len() < 2 {
-        return Err(ApplyError::InvalidArguments("missing_some requires 2 args".into()));
+        return Err(ApplyError::InvalidArguments(
+            "missing_some requires 2 args".into(),
+        ));
     }
     let threshold = match args[0] {
         Value::Number(n) => n.as_u64().ok_or_else(|| {
-            ApplyError::InvalidArguments("missing_some threshold must be non-negative integer".into())
+            ApplyError::InvalidArguments(
+                "missing_some threshold must be non-negative integer".into(),
+            )
         })?,
-        _ => return Err(ApplyError::InvalidArguments("missing_some threshold must be a number".into())),
+        _ => {
+            return Err(ApplyError::InvalidArguments(
+                "missing_some threshold must be a number".into(),
+            ))
+        }
     };
     let keys = match args[1] {
         Value::Array(arr) => arr,
-        _ => return Err(ApplyError::InvalidArguments("missing_some keys must be an array".into())),
+        _ => {
+            return Err(ApplyError::InvalidArguments(
+                "missing_some keys must be an array".into(),
+            ))
+        }
     };
     let mut missing_keys: Vec<Value> = Vec::new();
     let mut present = 0u64;
     for key in keys {
-        if present >= threshold { break; }
+        if present >= threshold {
+            break;
+        }
         let key_str = match key {
             Value::String(s) => s.clone(),
             Value::Number(n) => n.to_string(),
@@ -376,7 +402,9 @@ pub(crate) fn apply_value(
         // --- Short-circuit logical ---
         "and" => {
             if args.is_empty() {
-                return Err(ApplyError::InvalidArguments("'and' requires at least 1 arg".into()));
+                return Err(ApplyError::InvalidArguments(
+                    "'and' requires at least 1 arg".into(),
+                ));
             }
             let mut last = Value::Null;
             for arg in &args {
@@ -389,7 +417,9 @@ pub(crate) fn apply_value(
         }
         "or" => {
             if args.is_empty() {
-                return Err(ApplyError::InvalidArguments("'or' requires at least 1 arg".into()));
+                return Err(ApplyError::InvalidArguments(
+                    "'or' requires at least 1 arg".into(),
+                ));
             }
             let mut last = Value::Null;
             for arg in &args {
@@ -411,7 +441,9 @@ pub(crate) fn apply_value(
             if vals.len() == 2 {
                 Ok(Value::Bool(abstract_lt(&vals[0], &vals[1])))
             } else {
-                Ok(Value::Bool(abstract_lt(&vals[0], &vals[1]) && abstract_lt(&vals[1], &vals[2])))
+                Ok(Value::Bool(
+                    abstract_lt(&vals[0], &vals[1]) && abstract_lt(&vals[1], &vals[2]),
+                ))
             }
         }
         "<=" => {
@@ -420,7 +452,9 @@ pub(crate) fn apply_value(
             if vals.len() == 2 {
                 Ok(Value::Bool(abstract_lte(&vals[0], &vals[1])))
             } else {
-                Ok(Value::Bool(abstract_lte(&vals[0], &vals[1]) && abstract_lte(&vals[1], &vals[2])))
+                Ok(Value::Bool(
+                    abstract_lte(&vals[0], &vals[1]) && abstract_lte(&vals[1], &vals[2]),
+                ))
             }
         }
         ">" => {
@@ -429,7 +463,9 @@ pub(crate) fn apply_value(
             if vals.len() == 2 {
                 Ok(Value::Bool(abstract_gt(&vals[0], &vals[1])))
             } else {
-                Ok(Value::Bool(abstract_gt(&vals[0], &vals[1]) && abstract_gt(&vals[1], &vals[2])))
+                Ok(Value::Bool(
+                    abstract_gt(&vals[0], &vals[1]) && abstract_gt(&vals[1], &vals[2]),
+                ))
             }
         }
         ">=" => {
@@ -438,81 +474,121 @@ pub(crate) fn apply_value(
             if vals.len() == 2 {
                 Ok(Value::Bool(abstract_gte(&vals[0], &vals[1])))
             } else {
-                Ok(Value::Bool(abstract_gte(&vals[0], &vals[1]) && abstract_gte(&vals[1], &vals[2])))
+                Ok(Value::Bool(
+                    abstract_gte(&vals[0], &vals[1]) && abstract_gte(&vals[1], &vals[2]),
+                ))
             }
         }
 
         // --- Arithmetic ---
         "+" => {
             let vals = eval_all(&args, data, ctx, fuel)?;
-            let sum = vals.iter().map(|v| {
-                js_parse_float(v).ok_or_else(|| {
-                    ApplyError::InvalidArguments(format!("'+' arg could not be converted to float: {:?}", v))
+            let sum = vals
+                .iter()
+                .map(|v| {
+                    js_parse_float(v).ok_or_else(|| {
+                        ApplyError::InvalidArguments(format!(
+                            "'+' arg could not be converted to float: {:?}",
+                            v
+                        ))
+                    })
                 })
-            }).try_fold(0.0f64, |acc, r| r.map(|n| acc + n))?;
+                .try_fold(0.0f64, |acc, r| r.map(|n| acc + n))?;
             Ok(to_json_number(sum))
         }
         "-" => {
             require_args_range(op, &args, 1, 2)?;
             let vals = eval_all(&args, data, ctx, fuel)?;
             let result = if vals.len() == 1 {
-                js_to_number(&vals[0])
-                    .map(|n| -n)
-                    .ok_or_else(|| ApplyError::InvalidArguments(format!("'-' could not negate {:?}", vals[0])))?
+                js_to_number(&vals[0]).map(|n| -n).ok_or_else(|| {
+                    ApplyError::InvalidArguments(format!("'-' could not negate {:?}", vals[0]))
+                })?
             } else {
-                let a = js_to_number(&vals[0]).ok_or_else(|| ApplyError::InvalidArguments(format!("'-' arg not numeric: {:?}", vals[0])))?;
-                let b = js_to_number(&vals[1]).ok_or_else(|| ApplyError::InvalidArguments(format!("'-' arg not numeric: {:?}", vals[1])))?;
+                let a = js_to_number(&vals[0]).ok_or_else(|| {
+                    ApplyError::InvalidArguments(format!("'-' arg not numeric: {:?}", vals[0]))
+                })?;
+                let b = js_to_number(&vals[1]).ok_or_else(|| {
+                    ApplyError::InvalidArguments(format!("'-' arg not numeric: {:?}", vals[1]))
+                })?;
                 a - b
             };
             Ok(to_json_number(result))
         }
         "*" => {
             if args.is_empty() {
-                return Err(ApplyError::InvalidArguments("'*' requires at least 1 arg".into()));
+                return Err(ApplyError::InvalidArguments(
+                    "'*' requires at least 1 arg".into(),
+                ));
             }
             let vals = eval_all(&args, data, ctx, fuel)?;
-            let product = vals.iter().map(|v| {
-                js_parse_float(v).ok_or_else(|| {
-                    ApplyError::InvalidArguments(format!("'*' arg could not be converted to float: {:?}", v))
+            let product = vals
+                .iter()
+                .map(|v| {
+                    js_parse_float(v).ok_or_else(|| {
+                        ApplyError::InvalidArguments(format!(
+                            "'*' arg could not be converted to float: {:?}",
+                            v
+                        ))
+                    })
                 })
-            }).try_fold(1.0f64, |acc, r| r.map(|n| acc * n))?;
+                .try_fold(1.0f64, |acc, r| r.map(|n| acc * n))?;
             Ok(to_json_number(product))
         }
         "/" => {
             require_args(op, &args, 2, 2)?;
             let vals = eval_all(&args, data, ctx, fuel)?;
-            let a = js_to_number(&vals[0]).ok_or_else(|| ApplyError::InvalidArguments(format!("'/' arg not numeric: {:?}", vals[0])))?;
-            let b = js_to_number(&vals[1]).ok_or_else(|| ApplyError::InvalidArguments(format!("'/' arg not numeric: {:?}", vals[1])))?;
+            let a = js_to_number(&vals[0]).ok_or_else(|| {
+                ApplyError::InvalidArguments(format!("'/' arg not numeric: {:?}", vals[0]))
+            })?;
+            let b = js_to_number(&vals[1]).ok_or_else(|| {
+                ApplyError::InvalidArguments(format!("'/' arg not numeric: {:?}", vals[1]))
+            })?;
             Ok(to_json_number(a / b))
         }
         "%" => {
             require_args(op, &args, 2, 2)?;
             let vals = eval_all(&args, data, ctx, fuel)?;
-            let a = js_to_number(&vals[0]).ok_or_else(|| ApplyError::InvalidArguments(format!("'%' arg not numeric: {:?}", vals[0])))?;
-            let b = js_to_number(&vals[1]).ok_or_else(|| ApplyError::InvalidArguments(format!("'%' arg not numeric: {:?}", vals[1])))?;
+            let a = js_to_number(&vals[0]).ok_or_else(|| {
+                ApplyError::InvalidArguments(format!("'%' arg not numeric: {:?}", vals[0]))
+            })?;
+            let b = js_to_number(&vals[1]).ok_or_else(|| {
+                ApplyError::InvalidArguments(format!("'%' arg not numeric: {:?}", vals[1]))
+            })?;
             Ok(to_json_number(a % b))
         }
         "max" => {
             if args.is_empty() {
-                return Err(ApplyError::InvalidArguments("'max' requires at least 1 arg".into()));
+                return Err(ApplyError::InvalidArguments(
+                    "'max' requires at least 1 arg".into(),
+                ));
             }
             let vals = eval_all(&args, data, ctx, fuel)?;
             let mut result = f64::NEG_INFINITY;
             for v in &vals {
-                let n = js_to_number(v).ok_or_else(|| ApplyError::InvalidArguments(format!("'max' arg not numeric: {:?}", v)))?;
-                if n > result { result = n; }
+                let n = js_to_number(v).ok_or_else(|| {
+                    ApplyError::InvalidArguments(format!("'max' arg not numeric: {:?}", v))
+                })?;
+                if n > result {
+                    result = n;
+                }
             }
             Ok(to_json_number(result))
         }
         "min" => {
             if args.is_empty() {
-                return Err(ApplyError::InvalidArguments("'min' requires at least 1 arg".into()));
+                return Err(ApplyError::InvalidArguments(
+                    "'min' requires at least 1 arg".into(),
+                ));
             }
             let vals = eval_all(&args, data, ctx, fuel)?;
             let mut result = f64::INFINITY;
             for v in &vals {
-                let n = js_to_number(v).ok_or_else(|| ApplyError::InvalidArguments(format!("'min' arg not numeric: {:?}", v)))?;
-                if n < result { result = n; }
+                let n = js_to_number(v).ok_or_else(|| {
+                    ApplyError::InvalidArguments(format!("'min' arg not numeric: {:?}", v))
+                })?;
+                if n < result {
+                    result = n;
+                }
             }
             Ok(to_json_number(result))
         }
@@ -520,7 +596,7 @@ pub(crate) fn apply_value(
         // --- String ---
         "cat" => {
             let vals = eval_all(&args, data, ctx, fuel)?;
-            let s: String = vals.iter().map(|v| js_to_string(v)).collect();
+            let s: String = vals.iter().map(js_to_string).collect();
             Ok(Value::String(s))
         }
         "substr" => {
@@ -532,10 +608,13 @@ pub(crate) fn apply_value(
         // --- Array ---
         "merge" => {
             let vals = eval_all(&args, data, ctx, fuel)?;
-            let merged: Vec<Value> = vals.into_iter().flat_map(|v| match v {
-                Value::Array(arr) => arr,
-                other => vec![other],
-            }).collect();
+            let merged: Vec<Value> = vals
+                .into_iter()
+                .flat_map(|v| match v {
+                    Value::Array(arr) => arr,
+                    other => vec![other],
+                })
+                .collect();
             Ok(Value::Array(merged))
         }
         "in" => {
@@ -546,16 +625,15 @@ pub(crate) fn apply_value(
             match haystack {
                 Value::Null => Ok(Value::Bool(false)),
                 Value::Array(arr) => Ok(Value::Bool(arr.contains(needle))),
-                Value::String(s) => {
-                    match needle {
-                        Value::String(ns) => Ok(Value::Bool(s.contains(ns.as_str()))),
-                        _ => Err(ApplyError::InvalidArguments(
-                            "If 'in' haystack is a string, needle must also be a string".into()
-                        )),
-                    }
-                }
+                Value::String(s) => match needle {
+                    Value::String(ns) => Ok(Value::Bool(s.contains(ns.as_str()))),
+                    _ => Err(ApplyError::InvalidArguments(
+                        "If 'in' haystack is a string, needle must also be a string".into(),
+                    )),
+                },
                 _ => Err(ApplyError::InvalidArguments(format!(
-                    "'in' haystack must be array or string, got {:?}", haystack
+                    "'in' haystack must be array or string, got {:?}",
+                    haystack
                 ))),
             }
         }
@@ -566,7 +644,8 @@ pub(crate) fn apply_value(
             let items_raw = apply_value(args[0], data, ctx, fuel)?;
             let items = coerce_to_array(items_raw)?;
             let expr = args[1];
-            let result: Result<Vec<Value>, _> = items.iter()
+            let result: Result<Vec<Value>, _> = items
+                .iter()
                 .map(|item| apply_value(expr, item, ctx, fuel))
                 .collect();
             Ok(Value::Array(result?))
@@ -579,7 +658,9 @@ pub(crate) fn apply_value(
             let mut out = Vec::new();
             for item in &items {
                 let pred = apply_value(expr, item, ctx, fuel)?;
-                if truthy(&pred) { out.push(item.clone()); }
+                if truthy(&pred) {
+                    out.push(item.clone());
+                }
             }
             Ok(Value::Array(out))
         }
@@ -600,33 +681,45 @@ pub(crate) fn apply_value(
         "all" => {
             require_args(op, &args, 2, 2)?;
             let items_raw = args_to_iterable(args[0], data, ctx, fuel)?;
-            if items_raw.is_empty() { return Ok(Value::Bool(false)); }
+            if items_raw.is_empty() {
+                return Ok(Value::Bool(false));
+            }
             let expr = args[1];
             for item in &items_raw {
                 let pred = apply_value(expr, item, ctx, fuel)?;
-                if !truthy(&pred) { return Ok(Value::Bool(false)); }
+                if !truthy(&pred) {
+                    return Ok(Value::Bool(false));
+                }
             }
             Ok(Value::Bool(true))
         }
         "some" => {
             require_args(op, &args, 2, 2)?;
             let items_raw = args_to_iterable(args[0], data, ctx, fuel)?;
-            if items_raw.is_empty() { return Ok(Value::Bool(false)); }
+            if items_raw.is_empty() {
+                return Ok(Value::Bool(false));
+            }
             let expr = args[1];
             for item in &items_raw {
                 let pred = apply_value(expr, item, ctx, fuel)?;
-                if truthy(&pred) { return Ok(Value::Bool(true)); }
+                if truthy(&pred) {
+                    return Ok(Value::Bool(true));
+                }
             }
             Ok(Value::Bool(false))
         }
         "none" => {
             require_args(op, &args, 2, 2)?;
             let items_raw = args_to_iterable(args[0], data, ctx, fuel)?;
-            if items_raw.is_empty() { return Ok(Value::Bool(true)); }
+            if items_raw.is_empty() {
+                return Ok(Value::Bool(true));
+            }
             let expr = args[1];
             for item in &items_raw {
                 let pred = apply_value(expr, item, ctx, fuel)?;
-                if truthy(&pred) { return Ok(Value::Bool(false)); }
+                if truthy(&pred) {
+                    return Ok(Value::Bool(false));
+                }
             }
             Ok(Value::Bool(true))
         }
@@ -666,7 +759,11 @@ pub(crate) fn apply_value(
 fn require_args(op: &str, args: &[&Value], min: usize, max: usize) -> Result<(), ApplyError> {
     if args.len() < min || args.len() > max {
         Err(ApplyError::InvalidArguments(format!(
-            "'{}' requires {}-{} args, got {}", op, min, max, args.len()
+            "'{}' requires {}-{} args, got {}",
+            op,
+            min,
+            max,
+            args.len()
         )))
     } else {
         Ok(())
@@ -683,7 +780,9 @@ fn eval_all(
     ctx: &EvalCtx,
     fuel: &mut usize,
 ) -> Result<Vec<Value>, ApplyError> {
-    args.iter().map(|a| apply_value(a, data, ctx, fuel)).collect()
+    args.iter()
+        .map(|a| apply_value(a, data, ctx, fuel))
+        .collect()
 }
 
 fn eval_if(
@@ -719,7 +818,8 @@ fn coerce_to_array(v: Value) -> Result<Vec<Value>, ApplyError> {
         Value::Array(arr) => Ok(arr),
         Value::Null => Ok(vec![]),
         other => Err(ApplyError::InvalidArguments(format!(
-            "Expected array, got {:?}", other
+            "Expected array, got {:?}",
+            other
         ))),
     }
 }
@@ -738,7 +838,8 @@ fn args_to_iterable(
         Value::String(s) => Ok(s.chars().map(|c| Value::String(c.to_string())).collect()),
         Value::Null => Ok(vec![]),
         other => Err(ApplyError::InvalidArguments(format!(
-            "First argument to all/some/none must be array, string, or null; got {:?}", other
+            "First argument to all/some/none must be array, string, or null; got {:?}",
+            other
         ))),
     }
 }
@@ -746,26 +847,35 @@ fn args_to_iterable(
 fn eval_substr(vals: &[Value]) -> Result<Value, ApplyError> {
     let s = match &vals[0] {
         Value::String(s) => s,
-        other => return Err(ApplyError::InvalidArguments(format!(
-            "'substr' first arg must be string, got {:?}", other
-        ))),
+        other => {
+            return Err(ApplyError::InvalidArguments(format!(
+                "'substr' first arg must be string, got {:?}",
+                other
+            )))
+        }
     };
     let idx = match &vals[1] {
-        Value::Number(n) => n.as_i64().ok_or_else(|| {
-            ApplyError::InvalidArguments("'substr' index must be integer".into())
-        })?,
-        other => return Err(ApplyError::InvalidArguments(format!(
-            "'substr' index must be number, got {:?}", other
-        ))),
+        Value::Number(n) => n
+            .as_i64()
+            .ok_or_else(|| ApplyError::InvalidArguments("'substr' index must be integer".into()))?,
+        other => {
+            return Err(ApplyError::InvalidArguments(format!(
+                "'substr' index must be number, got {:?}",
+                other
+            )))
+        }
     };
     let limit = if vals.len() > 2 {
         Some(match &vals[2] {
             Value::Number(n) => n.as_i64().ok_or_else(|| {
                 ApplyError::InvalidArguments("'substr' limit must be integer".into())
             })?,
-            other => return Err(ApplyError::InvalidArguments(format!(
-                "'substr' limit must be number, got {:?}", other
-            ))),
+            other => {
+                return Err(ApplyError::InvalidArguments(format!(
+                    "'substr' limit must be number, got {:?}",
+                    other
+                )))
+            }
         })
     } else {
         None
@@ -787,5 +897,7 @@ fn eval_substr(vals: &[Value]) -> Result<Value, ApplyError> {
     };
 
     let count = end.saturating_sub(start);
-    Ok(Value::String(chars.iter().skip(start).take(count).collect()))
+    Ok(Value::String(
+        chars.iter().skip(start).take(count).collect(),
+    ))
 }

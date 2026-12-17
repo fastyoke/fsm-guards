@@ -7,13 +7,13 @@ use std::sync::Arc;
 #[test]
 fn ok_true() {
     let ctx = EvalCtx::new();
-    assert_eq!(evaluate(&json!({"==": [1, 1]}), &json!({}), &ctx).unwrap(), true);
+    assert!(evaluate(&json!({"==": [1, 1]}), &json!({}), &ctx).unwrap());
 }
 
 #[test]
 fn ok_false() {
     let ctx = EvalCtx::new();
-    assert_eq!(evaluate(&json!({"==": [1, 2]}), &json!({}), &ctx).unwrap(), false);
+    assert!(!evaluate(&json!({"==": [1, 2]}), &json!({}), &ctx).unwrap());
 }
 
 // ── MissingVar ────────────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ fn missing_var_nested_key_is_ok() {
     let ctx = EvalCtx::new();
     let rule = json!({"==": [{"var": "obj.nested"}, null]});
     let data = json!({"obj": {}});
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx).unwrap());
 }
 
 #[test]
@@ -68,11 +68,10 @@ fn fuel_exceeded() {
 
 #[test]
 fn custom_op_ok_composes_in_and() {
-    let ctx = EvalCtx::new()
-        .with_op("always_true", |_args| Ok(serde_json::Value::Bool(true)));
+    let ctx = EvalCtx::new().with_op("always_true", |_args| Ok(serde_json::Value::Bool(true)));
     let rule = json!({"and": [{"always_true": []}, {"==": [1, 1]}]});
     let data = json!({});
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx).unwrap());
 }
 
 #[test]
@@ -87,10 +86,10 @@ fn custom_op_receives_evaluated_args() {
     let rule = json!({"sum_gt": [{"var": "x"}, {"var": "y"}, 10]});
 
     let data_true = json!({"x": 7, "y": 6});
-    assert_eq!(evaluate(&rule, &data_true, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data_true, &ctx).unwrap());
 
     let data_false = json!({"x": 3, "y": 4});
-    assert_eq!(evaluate(&rule, &data_false, &ctx).unwrap(), false);
+    assert!(!evaluate(&rule, &data_false, &ctx).unwrap());
 }
 
 #[test]
@@ -130,19 +129,17 @@ fn default_fuel_not_exceeded_on_realistic_guard() {
         ]
     });
     let data = json!({"status": "active", "score": 95, "role": "admin"});
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx).unwrap());
 }
 
 // ── thread safety ─────────────────────────────────────────────────────────────
 
 #[test]
 fn evalctx_shared_via_arc_across_threads() {
-    let ctx = Arc::new(
-        EvalCtx::new().with_op("double", |args| {
-            let n = args[0].as_f64().unwrap_or(0.0);
-            Ok(serde_json::json!(n * 2.0))
-        }),
-    );
+    let ctx = Arc::new(EvalCtx::new().with_op("double", |args| {
+        let n = args[0].as_f64().unwrap_or(0.0);
+        Ok(serde_json::json!(n * 2.0))
+    }));
     let ctx2 = Arc::clone(&ctx);
     let rule = json!({"double": [5]});
     let data = json!({});
@@ -156,7 +153,7 @@ fn non_object_data_skips_prewalk_returns_false() {
     // Non-object data: pre-walk skips (no root keys to check), eval resolves {"var":"x"} to null (falsy).
     let ctx = EvalCtx::new();
     let rule = json!({"var": "x"});
-    assert_eq!(evaluate(&rule, &serde_json::Value::Null, &ctx).unwrap(), false);
+    assert!(!evaluate(&rule, &serde_json::Value::Null, &ctx).unwrap());
 }
 
 #[test]
@@ -168,5 +165,5 @@ fn var_array_form_default_not_treated_as_missing() {
     let data = json!({});
     // pre-walk should not fire MissingVar for array-form vars
     // eval returns the default string "fallback" which is truthy
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx).unwrap());
 }
