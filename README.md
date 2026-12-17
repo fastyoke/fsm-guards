@@ -8,6 +8,8 @@ A fork of [jsonlogic-rs](https://crates.io/crates/jsonlogic-rs) v0.5, extended w
 - **Typed error classification** — `GuardError` with five distinct variants replacing stringly-typed errors.
 - **Per-evaluation custom operators** — register extension functions on `EvalCtx` for each call; no global state.
 
+FastYoke evaluates every workflow guard with this crate, and its [free form builder](https://www.fastyoke.io/free-forms) uses it for conditional routing: the rules that decide which page a respondent sees next.
+
 ## Install
 
 ```toml
