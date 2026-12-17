@@ -5,8 +5,8 @@ static TESTS_JSON: &str = include_str!("jsonlogic_tests.json");
 
 #[test]
 fn jsonlogic_spec_compliance() {
-    let cases: Vec<Value> = serde_json::from_str(TESTS_JSON)
-        .expect("tests.json must be valid JSON");
+    let cases: Vec<Value> =
+        serde_json::from_str(TESTS_JSON).expect("tests.json must be valid JSON");
 
     let mut passed = 0usize;
     let mut failed = 0usize;

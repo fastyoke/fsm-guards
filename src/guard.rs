@@ -94,18 +94,17 @@ fn walk_for_vars(v: &Value, refs: &mut Vec<String>) {
             if let Some(var_arg) = map.get("var") {
                 match var_arg {
                     Value::String(s) if !s.is_empty() => refs.push(s.clone()),
-                    Value::Array(arr) => {
+                    Value::Array(arr)
                         // Only flag as potentially missing when there is no default (single-element
                         // array). A two-element array `["key", default]` always resolves to the
                         // default when the key is absent, so it can never be "missing".
-                        if arr.len() == 1 {
+                        if arr.len() == 1 => {
                             if let Some(Value::String(s)) = arr.first() {
                                 if !s.is_empty() {
                                     refs.push(s.clone());
                                 }
                             }
                         }
-                    }
                     _ => {}
                 }
                 return;

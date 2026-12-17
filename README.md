@@ -87,7 +87,7 @@ Fuel is decremented for every node visit — literals, operators, all values. Sh
 {"or": [false, {"==": [1,1]}]}     with fuel:10 → Ok(true)   // 3 nodes visited
 ```
 
-Default: 200 nodes. FastYoke's production limit: 50 nodes for trigger predicates, 200 for guard rules.
+Default: 200 nodes. FastYoke runs both its transition guards and its trigger predicates at 200 nodes.
 
 ## JSONLogic compatibility
 

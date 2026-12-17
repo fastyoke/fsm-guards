@@ -13,12 +13,20 @@ fn main() {
     });
 
     let rule = json!({"state_in": [{"var": "status"}, "active", "pending"]});
-    println!("active → {}", evaluate(&rule, &json!({"status": "active"}), &ctx).unwrap()); // true
-    println!("blocked → {}", evaluate(&rule, &json!({"status": "blocked"}), &ctx).unwrap()); // false
+    println!(
+        "active → {}",
+        evaluate(&rule, &json!({"status": "active"}), &ctx).unwrap()
+    ); // true
+    println!(
+        "blocked → {}",
+        evaluate(&rule, &json!({"status": "blocked"}), &ctx).unwrap()
+    ); // false
 
     // ── multiple operators ─────────────────────────────────────────────────
     let ctx = EvalCtx::new()
-        .with_op("state_in", |args| Ok(Value::Bool(args[1..].contains(&args[0]))))
+        .with_op("state_in", |args| {
+            Ok(Value::Bool(args[1..].contains(&args[0])))
+        })
         .with_op("days_since", |args| {
             // Stub: in production this would compute real elapsed days
             let recorded = args[0].as_f64().unwrap_or(0.0);
@@ -34,9 +42,7 @@ fn main() {
     println!("compound: {}", evaluate(&rule, &data, &ctx).unwrap());
 
     // ── Arc sharing across threads ─────────────────────────────────────────
-    let shared_ctx = Arc::new(
-        EvalCtx::new().with_op("always_true", |_| Ok(Value::Bool(true))),
-    );
+    let shared_ctx = Arc::new(EvalCtx::new().with_op("always_true", |_| Ok(Value::Bool(true))));
 
     let handles: Vec<_> = (0..4)
         .map(|i| {

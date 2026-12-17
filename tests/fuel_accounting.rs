@@ -29,7 +29,7 @@ fn or_short_circuits_on_first_true() {
     let ctx = EvalCtx::new().with_fuel(10);
 
     // Must return Ok(true), not FuelExceeded — short-circuit kept node count < 10.
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx).unwrap());
 }
 
 /// {"and": [false, <deep-branch>]} with fuel:10.
@@ -46,7 +46,7 @@ fn and_short_circuits_on_first_false() {
     let data = json!({});
     let ctx = EvalCtx::new().with_fuel(10);
 
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), false);
+    assert!(!evaluate(&rule, &data, &ctx).unwrap());
 }
 
 /// A deeply nested rule with fuel just high enough to complete.
@@ -63,6 +63,7 @@ fn and_short_circuits_on_first_false() {
 ///   5. {"==": [2, 2]}        ← second == operator
 ///   6. 2                     ← literal (first arg of second ==)
 ///   7. 2                     ← literal (second arg of second ==)
+///
 /// Total: 7 node visits. Minimum fuel = 7.
 #[test]
 fn fuel_exactly_matches_node_count() {
@@ -70,7 +71,7 @@ fn fuel_exactly_matches_node_count() {
     let data = json!({});
 
     let ctx_ok = EvalCtx::new().with_fuel(7);
-    assert_eq!(evaluate(&rule, &data, &ctx_ok).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx_ok).unwrap());
 
     let ctx_tight = EvalCtx::new().with_fuel(6);
     // With fuel=6 the seventh node visit triggers FuelExceeded.
@@ -95,5 +96,5 @@ fn if_only_evaluates_taken_branch() {
     let data = json!({});
     let ctx = EvalCtx::new().with_fuel(5);
 
-    assert_eq!(evaluate(&rule, &data, &ctx).unwrap(), true);
+    assert!(evaluate(&rule, &data, &ctx).unwrap());
 }

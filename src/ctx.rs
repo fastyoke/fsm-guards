@@ -8,9 +8,7 @@ use std::sync::Arc;
 /// Returns a `Value` that the evaluator inserts back into the expression tree,
 /// or an error that surfaces as `GuardError::CustomOpFailed`.
 pub type CustomOp =
-    dyn Fn(&[Value]) -> Result<Value, Box<dyn std::error::Error + Send + Sync>>
-        + Send
-        + Sync;
+    dyn Fn(&[Value]) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> + Send + Sync;
 
 /// Per-evaluation context: fuel budget + custom operator map.
 ///

@@ -7,7 +7,10 @@ pub enum ApplyError {
     InvalidArguments(String),
     /// A registered custom operator returned `Err`. Carries the operator name
     /// and the error message so `evaluate()` can surface them in `GuardError::CustomOpFailed`.
-    CustomOpFailed { op: String, source: String },
+    CustomOpFailed {
+        op: String,
+        source: String,
+    },
     /// In-loop fuel budget exhausted. Internal variant; `evaluate()` maps this
     /// to `GuardError::FuelExceeded { limit }`.
     #[doc(hidden)]

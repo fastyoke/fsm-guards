@@ -3,12 +3,18 @@ use serde_json::json;
 
 #[test]
 fn equals_true() {
-    assert_eq!(apply(&json!({"==": [1, 1]}), &json!({})).unwrap(), json!(true));
+    assert_eq!(
+        apply(&json!({"==": [1, 1]}), &json!({})).unwrap(),
+        json!(true)
+    );
 }
 
 #[test]
 fn equals_false() {
-    assert_eq!(apply(&json!({"==": [1, 2]}), &json!({})).unwrap(), json!(false));
+    assert_eq!(
+        apply(&json!({"==": [1, 2]}), &json!({})).unwrap(),
+        json!(false)
+    );
 }
 
 #[test]
