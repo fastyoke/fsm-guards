@@ -100,4 +100,4 @@ Passes 273/278 of the [JSONLogic test suite](https://jsonlogic.com/tests.json). 
 
 ## License
 
-MIT. Forked from [jsonlogic-rs](https://crates.io/crates/jsonlogic-rs) v0.5 by Bestow Inc.
+MIT. Forked from [jsonlogic-rs](https://crates.io/crates/jsonlogic-rs) v0.5 (Bestow Inc.), Copyright (c) 2019 Matthew Planchard. See [LICENSE](LICENSE).
