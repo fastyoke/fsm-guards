@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-22
+
+### Fixed
+
+- **LICENSE** — includes the copyright notice of jsonlogic-rs (Copyright (c) 2019 Matthew Planchard), which this crate is forked from. Earlier versions left it out. The license is still MIT. No code change.
+
 ## [0.1.3] - 2026-12-17
 
 ### Changed
